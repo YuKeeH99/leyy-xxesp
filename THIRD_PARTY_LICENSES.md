@@ -7,6 +7,7 @@
 | 组件 | 许可证 | 说明 |
 | --- | --- | --- |
 | [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) | MIT | 上游固件 |
+| [xinnan-tech/xiaozhi-esp32-server](https://github.com/xinnan-tech/xiaozhi-esp32-server) | MIT | 服务端兼容补丁，仅文档目录使用，不参与固件编译 |
 | [ESP-IDF](https://github.com/espressif/esp-idf) | Apache-2.0 | 开发框架 |
 | [LVGL](https://lvgl.io/) | MIT | 图形库 |
 | [ESP-SR](https://github.com/espressif/esp-sr) | Espressif MIT | 唤醒词 / 语音处理 |

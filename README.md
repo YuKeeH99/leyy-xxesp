@@ -59,6 +59,12 @@
 
 详细步骤见 [快速上手](docs/board/build.md) 和 [配网与 OTA 地址](docs/board/provisioning.md)。
 
+## 接自己的后台（可选）
+
+设备本身不带 ASR / LLM / TTS，需要连一套小智后台。可以直接用现成后台，也可以在本机 / NAS 上用 Docker 自建。
+
+自建步骤、模型配置模板、WebSocket 协议兼容和常见报错，见 [接入后台](docs/board/backend.md)。
+
 ## 自己编译（想开发）
 
 ```bash
@@ -140,6 +146,8 @@ idf.py -p COM3 flash
 | [编译与烧录](docs/board/build.md) | 环境、编译、产物、烧录、发布 |
 | [配网与 OTA 地址](docs/board/provisioning.md) | 配网页面、高级选项、地址优先级 |
 | [OTA 接口协议](docs/board/ota.md) | 后台接口字段、版本比较、排查 |
+| [接入后台](docs/board/backend.md) | 本地 Docker 自建、ASR / LLM / TTS 配置、协议兼容 |
+| [服务端补丁](docs/board/patches/README.md) | BinaryProtocol2 与采样率兼容补丁 |
 | [常见问题](docs/board/faq.md) | OTA 不触发、反复升级、配网打不开等 |
 | [构建环境](docs/board/verified-build.md) | 构建环境、版本、发货核对项 |
 
