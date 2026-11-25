@@ -824,6 +824,11 @@
       </div>
     </div>
 
+    <div class="callout">
+      <strong>先看这里</strong>
+      <p>发货设备已经烧好固件，通常直接从 STEP 04 配网开始；只有重刷或恢复才需要 STEP 01–03。本批设备的 USB 口只供电，整片烧录需要板上的调试串口 / USB-TTL。</p>
+    </div>
+
     <div class="steps">
       <article class="step">
         <label class="step-check" aria-label="标记步骤 1 完成"><input class="track" type="checkbox"><span></span></label>
@@ -867,9 +872,9 @@
         <div class="step-main">
           <div class="step-head"><span class="step-num">STEP 04</span><h3>配网 + 后台地址</h3><span class="tag">联网</span></div>
           <div class="step-body">
-            <p>连接设备热点 <code>MJ-XXXX</code>，打开 <code>http://192.168.4.1</code>，在「高级选项」填写 OTA 地址，保存后重启。</p>
-            <div class="check"><strong>看到什么算成功</strong> 串口日志出现 <code>Ota: Current version: 2.0.4</code>，设备能连上后台。</div>
-            <div class="pitfall"><strong>卡住了怎么办</strong> OTA 接口必须同时返回 <code>websocket</code> 字段；电脑防火墙没放行；设备连的是 5G Wi-Fi。</div>
+            <p>设备连不上 Wi-Fi 会自动进入配网（约 1 分钟），也可以长按「音量−」立即进入。手机连热点 <code>MJ-XXXX</code>（无密码），打开 <code>http://192.168.4.1</code>；在「高级选项」填写 OTA 地址并保存，再回到 Wi-Fi 页连接 2.4 GHz 路由器，最后断电重启。</p>
+            <div class="check"><strong>看到什么算成功</strong> 设备重启后屏幕显示联网，后台日志出现该设备的 <code>device-id</code>。</div>
+            <div class="pitfall"><strong>卡住了怎么办</strong> OTA 接口必须同时返回 <code>websocket</code> 字段；电脑防火墙没放行；设备连的是 5G Wi-Fi；长按「音量−」重新进配网。</div>
           </div>
         </div>
       </article>
@@ -877,7 +882,7 @@
 
     <div class="callout ok">
       <strong>最小成功标准</strong>
-      <p>烧录成功 → 配网页面打开 → 串口显示 2.0.4 → 语音有回复 → OTA 成功。这 5 个都过了，设备就算跑通。</p>
+      <p>配网页面打开 → 设备连上后台 → 语音有回复 → OTA 检查成功。重刷过的设备再加一条：烧录成功。这几项都过了，设备就算跑通。</p>
     </div>
   </section>
 
