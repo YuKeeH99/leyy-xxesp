@@ -63,7 +63,13 @@
 
 设备本身不带 ASR / LLM / TTS，需要连一套小智后台。可以直接用现成后台，也可以在本机 / NAS 上用 Docker 自建。
 
-自建步骤、模型配置模板、WebSocket 协议兼容和常见报错，见 [接入后台](docs/board/backend.md)。
+自建步骤、模型配置模板、OTA 地址修改、设备连接、使用与调用、WebSocket 协议兼容和常见报错，见 [接入后台](docs/board/backend.md)。
+
+官方部署文档会随版本更新，第一次部署建议先看：
+
+- [小智后台官方仓库](https://github.com/xinnan-tech/xiaozhi-esp32-server)
+- [全模块 Docker 部署](https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/Deployment_all.md)
+- [常见问题](https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/FAQ.md)
 
 ## 自己编译（想开发）
 
@@ -135,7 +141,9 @@ idf.py -p COM3 flash
 | 雷达 | `main/radar/` |
 | OTA | `main/ota.cc` |
 | 配网页面 | `managed_components/78__esp-wifi-connect/` |
-| 后台地址 | 配网「高级选项」或 `main/Kconfig.projbuild` |
+| OTA / 后台地址 | [配网「高级选项」](docs/board/provisioning.md) 或 `main/Kconfig.projbuild` |
+| 后台 / 模型配置 | [接入后台](docs/board/backend.md) |
+| MCP 工具 | [MCP 用法](docs/mcp-usage.md) |
 | 设备绑定 / 二维码接口 | `main/application.h` 的 `base_url` |
 
 ## 文档

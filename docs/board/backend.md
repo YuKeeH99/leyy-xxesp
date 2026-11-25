@@ -9,6 +9,15 @@
 
 文中的 `<服务器IP>`、`<APPID>`、`<TOKEN>`、`<API_KEY>` 都需要替换成你自己的值。
 
+> **先看官方部署文档**：小智后台更新较快，完整部署步骤以官方为准。
+> [官方仓库](https://github.com/xinnan-tech/xiaozhi-esp32-server) ·
+> [全模块 Docker 部署（推荐）](https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/Deployment_all.md) ·
+> [最简 Docker 部署](https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/Deployment.md) ·
+> [常见问题](https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/FAQ.md) ·
+> [Releases](https://github.com/xinnan-tech/xiaozhi-esp32-server/releases)
+>
+> 本文只补充本设备的差异项和踩坑记录，不复制官方全文；官方文档和本文冲突时，以官方为准（本设备兼容补丁除外）。
+
 ---
 
 ## 方案 A：使用现成的小智后台
@@ -28,6 +37,8 @@ OTA 接口会返回 WebSocket 地址、版本和固件下载地址，设备之�
 ---
 
 ## 方案 B：本地 Docker 自建
+
+> 下面的镜像、目录和参数是给本设备用的最小改动版。第一次部署请先按官方 [全模块 Docker 部署](https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/Deployment_all.md) 走一遍，再套用本文的差异项。
 
 ### 组件与端口
 
@@ -79,6 +90,19 @@ docker compose -f docker-compose_all.yml up -d
 docker compose -f docker-compose_all.yml ps
 ```
 
+常用操作：
+
+```bash
+# 只看 server 日志
+docker compose -f docker-compose_all.yml logs -f xiaozhi-esp32-server
+
+# 改完配置后重启 server
+docker compose -f docker-compose_all.yml restart xiaozhi-esp32-server
+
+# 停止整套服务（数据在 ./mysql/data 和 ./data，不会丢）
+docker compose -f docker-compose_all.yml down
+```
+
 启动后：
 
 - 智控台：`http://<服务器IP>:8002`
@@ -97,20 +121,22 @@ docker compose -f docker-compose_all.yml ps
 
 > 局域网测试时，`<服务器IP>` 必须是设备能访问到的地址，不要填 `127.0.0.1`。
 
-### 绑定设备
+### 配置顺序
 
-1. 设备通过 OTA 拿到 WebSocket 地址并连接。
-2. 在智控台「设备管理」里添加设备 MAC，或按首次连接提示绑定。
-3. 创建智能体，选择 ASR、LLM、TTS 模型和音色。
-4. 把智能体绑定到设备。
+1. 先在智控台配置好 ASR / LLM / TTS 模型（见下一节）。
+2. 设备联网，请求 OTA，拿到 `websocket.url` 并连接。
+3. 在智控台「设备管理」添加 / 绑定设备 MAC。
+4. 创建智能体，选好模型和音色，绑定到设备。
 
-设备 MAC 可以在配网页面、路由器后台或 server 日志的 `device-id` 里看到。
+设备 MAC 可以在配网页面、路由器后台或 server 日志的 `device-id` 里看到。完整操作见 [设备侧怎么接 → 连接设备](#2-连接设备)。
 
 ---
 
 ## 模型配置
 
 所有模型都在智控台「模型配置」里维护。每种模型的 `configJson` 必须包含 `"type"`，否则保存或调用时会报空指针 / 类型不支持。
+
+用智控台保存会自动刷新配置缓存；如果直接改数据库，改完要重启 server，或清掉 Redis 里的 `model:data:<模型ID>`、`sys:params` 等键，否则新配置不会生效。
 
 ### ASR：豆包流式识别
 
@@ -186,6 +212,129 @@ MiniMax（OpenAI 兼容）：
 | 灿灿 | `zh_female_cancan_uranus_bigtts` |
 | 苏菲 | `zh_female_sophie_uranus_bigtts` |
 | 清新女声 | `zh_female_qingxinnvsheng_uranus_bigtts` |
+
+---
+
+## 设备侧怎么接
+
+> 下面以 ESP32-S3 版为例。EC800M 版的 OTA 地址在 `venus/app/src/vn_xiaozhi_app.c` 中配置，配网和升级流程不同；后台部署、模型配置和协议兼容部分两版通用。
+
+### 1. 改 OTA 地址
+
+设备只有 **OTA 地址**一个手工入口。WebSocket 地址不单独配置，由 OTA 接口返回。
+
+**方式一：配网页面（推荐）**
+
+1. 设备进入配网模式：上电后 60 秒连不上 Wi-Fi，或长按「音量−」键（GPIO46）。
+2. 手机 / 电脑连接热点 `MJ-XXXX`，浏览器打开 `http://192.168.4.1`。
+3. 点「高级选项」→「自定义 OTA 地址」，填：
+
+   ```text
+   http://<服务器IP>:8002/xiaozhi/ota/
+   ```
+
+4. 保存，回到「Wi-Fi」页连接路由器。
+5. 断电重启。保存操作不会自动重启。
+
+**方式二：编译默认值**
+
+改 `sdkconfig`：
+
+```text
+CONFIG_OTA_URL="http://<服务器IP>:8002/xiaozhi/ota/"
+```
+
+或 `idf.py menuconfig` → `Xiaozhi Assistant` → `OTA URL`，重新编译烧录后生效。
+
+**优先级**：NVS 里的 `wifi/ota_url`（配网页面保存的值）优先；为空时回退到 `CONFIG_OTA_URL`。把配网页面的自定义地址清空并保存，就会回到编译默认值。
+
+如果只是换后台的 **WebSocket 地址**，不用重新配网：改后台的 `server.websocket`，设备下次开机做 OTA 检查时会拿到新地址。只有 **OTA 地址本身**变了，才需要重新进配网页面或重刷固件。
+
+**OTA 接口必须返回 `websocket` 字段**，否则设备不知道连哪个对话服务。最小响应：
+
+```json
+{
+  "firmware": {
+    "version": "2.0.4",
+    "url": "http://<服务器IP>:8002/xiaozhi/otaMag/download/<文件ID>"
+  },
+  "websocket": {
+    "url": "ws://<服务器IP>:8000/xiaozhi/v1/",
+    "token": ""
+  }
+}
+```
+
+- `firmware.version` 不大于设备当前版本时不会升级；没有新固件就返回相同版本，或不返回 `firmware` 对象。
+- `websocket.version` 控制设备是否使用 BinaryProtocol2。返回 `2` 时，设备按 16 字节头收发；不返回时，设备保留 NVS 里的旧值（新设备默认 1）。
+- 如果后台开启鉴权，在 `websocket.token` 里返回 token，设备会把它放到 WebSocket 的 `Authorization: Bearer ...` 头里。
+- 字段细节和版本一致性自查见 [OTA 接口协议](ota.md)，配网步骤见 [配网与 OTA 地址](provisioning.md)。
+- 还没有后台时，可以先用仓库里的 `tools/ota_mock_server.py` 验证 OTA 流程。它只做版本检查和固件下载，不提供 AI 服务，见 [OTA 接口协议](ota.md#本地联调ota-mock-服务)。
+
+### 2. 连接设备
+
+1. 设备联网（Wi-Fi 或 4G）。
+2. 设备请求 OTA，拿到 `websocket.url`，建立 WebSocket。
+3. server 日志出现设备 `device-id`（就是设备 MAC）。
+4. 智控台「设备管理」添加 / 绑定该 MAC。
+5. 创建智能体，选好 ASR / LLM / TTS 和音色，绑定到设备。
+6. 说唤醒词（发货版本默认「你好小新」），设备进入对话。
+
+验证顺序：
+
+- OTA：`POST http://<服务器IP>:8002/xiaozhi/ota/` 能返回 `websocket`。手工测试示例：
+
+  ```bash
+  curl -X POST 'http://<服务器IP>:8002/xiaozhi/ota/' \
+    -H 'Content-Type: application/json' \
+    -H 'Device-Id: <设备MAC>' \
+    -H 'Client-Id: <任意UUID>' \
+    -d '{"application":{"version":"2.0.4","name":"meijing-xinsi"},"board":{"type":"esp32-s3"},"mac_address":"<设备MAC>"}'
+  ```
+
+- WebSocket：server 日志出现 `收到hello消息`，`Protocol-Version` 和设备实际协议一致。
+- 音频：说话后日志出现二进制音频包。
+- 识别：日志出现 `识别到文本`。
+
+### 3. 使用与调用
+
+**语音对话**：唤醒词唤醒 → 说话 → 设备上传音频 → 后台 ASR / LLM / TTS → 设备播放。多轮对话直接继续说；长时间没有语音会按 `close_connection_no_voice_time` 自动结束。
+
+**设备控制（MCP）**：后台可以通过 MCP 调用设备工具，发货固件暴露了：
+
+| 工具 | 作用 |
+| --- | --- |
+| `self.get_device_status` | 读取音量、屏幕、网络等状态 |
+| `self.audio_speaker.set_volume` | 设置音量 |
+| `self.screen.set_brightness` | 设置屏幕亮度 |
+| `self.screen.set_theme` | 切换主题 |
+| `self.chat.exit` / `退出聊天` | 退出当前会话 |
+| `self.get_device_number` | 读取设备编号 |
+
+工具注册和协议见 [MCP 用法](../mcp-usage.md) 和 [MCP 协议](../mcp-protocol.md)。
+
+**客服角色 / 知识库**：在智控台编辑智能体的 `prompt`，写清角色、业务范围、回答风格；版本支持知识库时，上传产品资料并绑定到智能体，用户问产品问题会优先走知识库。
+
+**后台接口**：
+
+- OTA：`POST http://<服务器IP>:8002/xiaozhi/ota/`
+- WebSocket：`ws://<服务器IP>:8000/xiaozhi/v1/`
+- 视觉 / 图片：`http://<服务器IP>:8003`（启用视觉时）
+- 协议细节见 [WebSocket 协议](../websocket.md)
+
+**固件 OTA**：改 `CMakeLists.txt` 的 `PROJECT_VER` → 编译 → 在智控台固件管理上传 `xiaozhi.bin` 并发布 → 设备重启检查更新。版本必须递增，接口版本、文件内嵌版本、编译版本三者一致。
+
+### 4. 其他注意事项
+
+- **本批设备的 USB 口只供电，不能当串口传数据**。升级和调试以 OTA 为主；需要串口时用板上的调试口（如果引出）。
+- Wi-Fi 只支持 **2.4 GHz**，不支持 5 GHz。
+- 设备必须能访问 `<服务器IP>` 的 8000 / 8002 端口；`127.0.0.1`、`localhost` 不行。
+- 路由器开启 **AP 隔离** 或把设备放到访客网络时，设备能上网但访问不到内网服务器，OTA 和 WebSocket 都会失败。
+- 如果 8000 / 8002 被占用，改 compose 的端口映射后，要同步改 `server.websocket`、`server.ota`、`server.fronted_url`，否则设备会连到旧地址。
+- 局域网用 HTTP 即可；公网建议用受信任的 HTTPS 证书。自签名证书在部分固件配置下会校验失败，先在局域网用 HTTP 验证。
+- 4G 模式需要能访问后台的 APN 和地址；跨运营商或公网时确认端口没有被封。
+- 不要把 8000 / 8002 直接暴露到公网；必须暴露时开启 `server.auth.enabled`，并加反向代理和访问控制。
+- OTA 版本号只增不减；不要用 `1.0.0` 之类的占位版本，否则设备会反复升级。
 
 ---
 
