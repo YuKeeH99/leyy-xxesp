@@ -744,7 +744,7 @@
 
     <div class="callout" style="max-width:820px;">
       <strong>后台能做什么</strong>
-      <p>后台可以改开机问候语、推送消息、维护知识库。设备在线会立即收到，离线会在下次上线时收到。后台地址和账号由卖家提供，具体功能以后台实际版本为准。</p>
+      <p>后台可以改开机问候语、推送消息、维护知识库。本仓库按卖家不提供后台来写：可以用小智官方后台 <code>xiaozhi.me</code>，也可以自己搭一套小智 AI 后台。具体功能以后台实际版本为准。</p>
     </div>
 
     <h3 style="margin:1.4rem 0 0.6rem;font-size:1.05rem;">硬件规格</h3>
@@ -801,7 +801,7 @@
         <div class="lane-head">A · ESP32-S3</div>
         <div class="station-track">
           <div class="station"><b>确认板型</b><small>ESP32-S3 / 16MB / 8MB PSRAM</small></div>
-          <div class="station"><b>准备后台</b><small>卖家后台 / 自建小智后台</small></div>
+          <div class="station"><b>准备后台</b><small>小智官方 / 自建后台</small></div>
           <div class="station"><b>配网填 OTA</b><small>高级选项 → 自定义 OTA 地址</small></div>
           <div class="station"><b>绑定设备</b><small>智控台设备管理 / 智能体</small></div>
           <div class="station"><b>对话</b><small>你好小新</small></div>
@@ -835,8 +835,8 @@
         <div class="step-main">
           <div class="step-head"><span class="step-num">STEP 01</span><h3>准备后台 OTA 地址</h3><span class="tag">后台</span></div>
           <div class="step-body">
-            <p>二选一：用卖家提供的后台，或自建小智 AI 后台。</p>
-            <p><strong>卖家后台</strong>：向卖家索取 OTA 地址和绑定方式。<br><strong>自建后台</strong>：部署 <code>xiaozhi-esp32-server</code> 后，OTA 地址通常是：</p>
+            <p>二选一：用小智官方后台（<code>xiaozhi.me</code>），或自建小智 AI 后台。本仓库按卖家不提供后台来写。</p>
+            <p><strong>小智官方后台</strong>：OTA 地址通常是 <code>https://api.tenclass.net/xiaozhi/ota/</code>，以控制台提示为准。<br><strong>自建后台</strong>：部署 <code>xiaozhi-esp32-server</code> 后，OTA 地址通常是：</p>
             <pre class="cmd">http://&lt;服务器IP&gt;:8002/xiaozhi/ota/</pre>
             <p>自建步骤见 <a href="https://github.com/YuKeeH99/leyy-xxesp/blob/main/docs/board/backend.md">接入后台</a>。先把后台跑起来，再回来填地址。</p>
             <div class="check"><strong>看到什么算成功</strong> 在电脑上用 <code>curl</code> POST 这个地址，返回 JSON 里有 <code>websocket</code> 字段；或者后台日志能看到 OTA 请求。</div>
@@ -863,7 +863,7 @@
           <div class="step-head"><span class="step-num">STEP 03</span><h3>填 OTA 地址 + 连 Wi-Fi + 重启</h3><span class="tag">后台地址</span></div>
           <div class="step-body">
             <p>在「高级选项 → 自定义 OTA 地址」填入 STEP 01 的地址，点「保存」；回到「Wi-Fi」页填写 2.4 GHz 路由器并连接；最后<strong>手动断电重启</strong>。</p>
-            <div class="check"><strong>看到什么算成功</strong> 设备重启后屏幕显示联网，后台日志出现该设备的 <code>device-id</code>。</div>
+            <div class="check"><strong>看到什么算成功</strong> 设备重启后屏幕显示联网；自建后台日志出现 <code>device-id</code>，小智官方后台能在控制台看到设备上线。</div>
             <div class="pitfall"><strong>卡住了怎么办</strong> 保存不会自动重启，必须断电重启；Wi-Fi 只支持 2.4 GHz；OTA 接口必须同时返回 <code>websocket</code> 字段。</div>
           </div>
         </div>
@@ -874,7 +874,7 @@
         <div class="step-main">
           <div class="step-head"><span class="step-num">STEP 04</span><h3>绑定设备并对话</h3><span class="tag">使用</span></div>
           <div class="step-body">
-            <p>登录智控台，在「设备管理」绑定设备 MAC，创建智能体并绑定；然后说唤醒词「你好小新」。</p>
+            <p>按你选的后台绑定：小智官方后台登录 <code>xiaozhi.me</code>，按控制台提示添加设备（首次联网会播报激活码 / 设备码）；自建后台登录 <code>http://&lt;服务器IP&gt;:8002</code>，在「设备管理」绑定设备 MAC 并创建智能体。然后说唤醒词「你好小新」。</p>
             <div class="check"><strong>看到什么算成功</strong> 设备能听到提示音，说话后有语音回复。</div>
             <div class="pitfall"><strong>卡住了怎么办</strong> 设备没绑定智能体；模型密钥没配；电脑防火墙 / 路由器 AP 隔离导致设备访问不到后台。</div>
           </div>
@@ -884,7 +884,7 @@
 
     <div class="callout ok">
       <strong>最小成功标准</strong>
-      <p>配网页面打开 → OTA 地址保存成功 → 后台出现 <code>device-id</code> → 语音有回复 → 后台能发布 OTA。全程不需要串口，也不需要烧录。</p>
+      <p>配网页面打开 → OTA 地址保存成功 → 后台能看到设备上线（自建后台为 <code>device-id</code>） → 语音有回复 → 后台能发布 OTA。全程不需要串口，也不需要烧录。</p>
     </div>
   </section>
 
